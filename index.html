@@ -356,7 +356,7 @@ function render(){
   D.clients.forEach(autoPub);
   if(me.role==='coach'&&!view.client)return coachHome();
   const c=D.clients.find(x=>x.id===(me.role==='coach'?view.client:me.id));
-  if(!c){me=null;return render()}
+  if(!c||(me.role==='client'&&c.archived)){me=null;try{sessionStorage.removeItem('workclub-me')}catch(e){}return render()}
   clientView(c);
 }
 
@@ -373,7 +373,7 @@ function login(){
   app.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{const[a,z]=b.dataset.d.split('/');u.value=a;p.value=z});
   lf.onsubmit=e=>{e.preventDefault();const un=u.value.trim().toLowerCase(),pw=p.value;
     if(un===D.coach.username&&pw===D.coach.password)me={role:'coach'};
-    else{const c=D.clients.find(x=>x.username===un&&x.password===pw);if(c)me={role:'client',id:c.id}}
+    else{const c=D.clients.find(x=>x.username===un&&x.password===pw);if(c&&c.archived){document.getElementById('er').textContent='This login is paused. Ask your coach.';return}if(c)me={role:'client',id:c.id}}
     if(!me){document.getElementById('er').textContent='Username or password not recognised.';return}
     try{sessionStorage.setItem('workclub-me',JSON.stringify(me))}catch(e){}view={client:null,tab:'week',wkId:null,month:null};render()};
 }
@@ -382,26 +382,28 @@ const topbar=o=>`<div class="top"><div class="wrap">${o.back?'<button class="gho
 function bindTop(){document.getElementById('out').onclick=()=>{me=null;try{sessionStorage.removeItem('workclub-me')}catch(e){}render()};const b=document.getElementById('back');if(b)b.onclick=()=>{view.client=null;render()}}
 
 function coachHome(){
+  const ACT=D.clients.filter(c=>!c.archived),ARC=D.clients.filter(c=>c.archived);
   const nextMon=addD(THISMON,7),nxOf=c=>c.weeks.find(w=>w.start===nextMon);
-  const drafts=D.clients.filter(c=>{const n=nxOf(c);return n&&!n.published});
-  const todo=D.clients.filter(c=>!nxOf(c)||!nxOf(c).published).length;
+  const drafts=ACT.filter(c=>{const n=nxOf(c);return n&&!n.published});
+  const todo=ACT.filter(c=>!nxOf(c)||!nxOf(c).published).length;
   const dash=view.dash||'clients',over=[];
   let body;
   if(dash==='clients'){
-    body=(over.length?`<div class="alert"><span><b>${over.length} unpaid for ${mName(YM,{month:'long'})}</b><br>${esc(over.map(c=>c.name).join(', '))}</span><button class="btn" id="gopay">View</button></div>`:'')+`<div class="tools" style="margin-top:16px"><button class="btn" id="add">+ Add client</button><button class="btn alt" id="types">Run types</button><button class="btn alt" id="brand">Your brand</button></div><div style="margin-top:16px">`+(D.clients.map(c=>{const f=findDay(c.weeks.filter(w=>w.published),TODAY),s=f?weekStats(f.w):{pct:0};
+    body=(over.length?`<div class="alert"><span><b>${over.length} unpaid for ${mName(YM,{month:'long'})}</b><br>${esc(over.map(c=>c.name).join(', '))}</span><button class="btn" id="gopay">View</button></div>`:'')+`<div class="tools" style="margin-top:16px"><button class="btn" id="add">+ Add client</button><button class="btn alt" id="types">Run types</button><button class="btn alt" id="brand">Your brand</button></div><div style="margin-top:16px">`+(ACT.map(c=>{const f=findDay(c.weeks.filter(w=>w.published),TODAY),s=f?weekStats(f.w):{pct:0};
      const nx=nxOf(c),st=!nx?'Next week not planned':nx.published?'Next week published':c.auto?'Next week goes live Sunday':'Next week in draft';
      const nn=Object.keys(c.notes||{}).filter(d=>d>=TODAY).length;
      return `<button class="card client" data-c="${c.id}">${avatar(c,'av')}<span style="flex:1"><span class="nm">${esc(c.name)}</span><br><span class="muted" style="font-size:14px">${esc(c.goal)}</span><br><span class="flag" style="color:${nx&&nx.published?'var(--green)':'var(--red)'}">${st}</span>${nn?`<br><span class="flag" style="color:var(--amb)">${nn} upcoming note${nn>1?'s':''} from ${esc(c.name.split(' ')[0])}</span>`:''}<span class="bar"><i style="width:${s.pct}%"></i></span></span><span class="pct gt">${s.pct}%</span></button>`}).join('')||'<div class="card muted">No clients yet. Add one to create their login and program.</div>')+'</div>';
+    if(ARC.length)body+=`<details class="card" style="margin-top:14px" ${view.showArc?'open':''} id="arcbox"><summary style="cursor:pointer;font-weight:600">Archived (${ARC.length})</summary>${ARC.map(c=>`<div class="payrow" style="padding-inline:0">${avatar(c,'av')}<span style="flex:1"><span class="nm" style="font:800 italic 18px 'Barlow Condensed',sans-serif;text-transform:uppercase">${esc(c.name)}</span><br><span class="muted" style="font-size:12.5px">Archived ${c.archivedAt?fmt(c.archivedAt):''} · login paused</span></span><button class="btn alt" data-restore="${c.id}" style="min-height:34px;font-size:14px;padding:0 12px">Restore</button><button class="btn alt" data-del="${c.id}" style="min-height:34px;font-size:14px;padding:0 12px;color:var(--red)">Remove</button></div>`).join('')}</details>`;
   }else if(dash==='pay'){
-    const m=view.payM||YM,act=D.clients.filter(c=>payStatus(c,m)!=='none'),got=act.filter(c=>payStatus(c,m)==='paid');
+    const m=view.payM||YM,act=ACT.filter(c=>payStatus(c,m)!=='none'),got=act.filter(c=>payStatus(c,m)==='paid');
     const sum=a=>a.reduce((t,c)=>t+(+c.fee||0),0);
     body=`<div class="calhead"><button class="arrow" id="pmM" aria-label="Previous month">‹</button><h3>${mName(m)}</h3><button class="arrow" id="nmM" aria-label="Next month">›</button></div>
      <div class="calsum"><b class="gt" style="font:800 italic 26px 'Barlow Condensed',sans-serif">${money(sum(got))}</b> of ${money(sum(act))} collected · ${got.length}/${act.length} paid</div>
      <div class="pbs">${act.map(c=>{const st=payStatus(c,m),pd=(c.pay||{})[m];return `<div class="payrow"><button class="tick${st==='paid'?' on':st==='overdue'?' over':''}" data-tick="${c.id}" aria-pressed="${st==='paid'}" aria-label="${esc(c.name)} paid for ${mName(m)}">✓</button><span style="flex:1;cursor:pointer" data-c="${c.id}" data-ctab="pay"><span class="nm">${esc(c.name)}</span><br><span class="muted" style="font-size:14px">${st==='paid'?'Paid '+fmt(pd):'Due '+fmt(dueOn(c,m))}</span> ${PAYPILL[st]}</span><span class="amt">${money(c.fee)}</span></div>`}).join('')||'<div class="card muted" style="border:0">No subscriptions this month.</div>'}</div>
      <p class="muted" style="font-size:14px;margin-top:10px">Tick a box when a client pays. Tap a name to see their payment history and change their fee or due date.</p>`;
   }else{
-    body=`<div class="nwhead"><div><h2>${fmt(nextMon)} – ${fmt(addD(nextMon,6))}</h2><div class="muted" style="font-size:15px">${D.clients.length-todo} of ${D.clients.length} published</div></div>${drafts.length?`<button class="btn" id="puball">Publish all drafts (${drafts.length})</button>`:''}</div>`+
-    D.clients.map(c=>{const w=nxOf(c),first=c.name.split(' ')[0];
+    body=`<div class="nwhead"><div><h2>${fmt(nextMon)} – ${fmt(addD(nextMon,6))}</h2><div class="muted" style="font-size:15px">${ACT.length-todo} of ${ACT.length} published</div></div>${drafts.length?`<button class="btn" id="puball">Publish all drafts (${drafts.length})</button>`:''}</div>`+
+    ACT.map(c=>{const w=nxOf(c),first=c.name.split(' ')[0];
       const nts=DAYN.map((_,i)=>noteOf(c,addD(nextMon,i)));const nn=nts.filter(Boolean).length;
       if(!w)return `<div class="card nwc"><div class="nwtop">${avatar(c,'av')}<span style="flex:1"><span class="nm">${esc(c.name)}</span><br><span class="pill draft">Not planned yet</span></span></div>${nn?`<p class="flag" style="color:var(--amb);margin:10px 0 0">${nn} note${nn>1?'s':''} from ${esc(first)} this week</p>`:''}<div class="nwact" style="margin-top:12px"><button class="btn" data-plan="${c.id}">Plan ${esc(first)}'s week</button></div></div>`;
       const s=weekStats(w);
@@ -411,7 +413,7 @@ function coachHome(){
        <div class="muted" style="font-size:14px;margin-bottom:10px">${s.plan} mi · ${s.sess} sessions${w.focus?' · '+esc(w.focus):''}${nn?` · <b style="color:var(--amb)">${nn} note${nn>1?'s':''} from ${esc(first)}</b>`:''}</div>
        <div class="nwact">${w.published?'':`<button class="btn" data-pub="${c.id}">Publish to ${esc(first)}</button>`}<button class="btn alt" data-open="${c.id}">${w.published?'View week':'Review & edit'}</button></div></div>`}).join('');
   }
-  app.innerHTML=topbar({kick:'Coach dashboard',title:{clients:'Clients',next:'Next week',pay:'Payments'}[dash],sub:D.clients.length+' athlete'+(D.clients.length===1?'':'s')+({clients:' · bar shows sessions done this week',next:' · review and publish in one place',pay:' · monthly subscriptions'}[dash])})+`<div class="wrap">
+  app.innerHTML=topbar({kick:'Coach dashboard',title:{clients:'Clients',next:'Next week',pay:'Payments'}[dash],sub:ACT.length+' athlete'+(ACT.length===1?'':'s')+({clients:' · bar shows sessions done this week',next:' · review and publish in one place',pay:' · monthly subscriptions'}[dash])})+`<div class="wrap">
    <div class="tabs dtabs" role="tablist" style="grid-template-columns:repeat(2,minmax(0,1fr))"><button role="tab" data-dash="clients" class="${dash==='clients'?'on':''}">Clients</button><button role="tab" data-dash="next" class="${dash==='next'?'on':''}">Next week${todo?`<span class="badge">${todo}</span>`:''}</button></div>
    ${body}<p class="note">Demo: changes are saved in this browser only.</p></div>`;
   bindTop();
@@ -419,14 +421,17 @@ function coachHome(){
   const openWeek=(id,wk)=>{view.client=id;view.wkId=wk||null;view.tab='week';view.month=null;render();scrollTo(0,0)};
   app.querySelectorAll('[data-dash]').forEach(b=>b.onclick=()=>{view.dash=b.dataset.dash;render()});
   app.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{if(b.dataset.ctab){view.client=b.dataset.c;view.tab='pay';view.wkId=null;render();scrollTo(0,0)}else openWeek(b.dataset.c)});
-  app.querySelectorAll('[data-tick]').forEach(b=>b.onclick=()=>{togglePay(D.clients.find(x=>x.id===b.dataset.tick),view.payM||YM)});
+  app.querySelectorAll('[data-tick]').forEach(b=>b.onclick=()=>{togglePay(ACT.find(x=>x.id===b.dataset.tick),view.payM||YM)});
   on('gopay',()=>{view.dash='pay';view.payM=YM;render()});
   on('pmM',()=>{view.payM=addM(view.payM||YM,-1);render()});on('nmM',()=>{view.payM=addM(view.payM||YM,1);render()});
-  app.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>{const c=D.clients.find(x=>x.id===b.dataset.open);openWeek(c.id,nxOf(c).id)});
-  app.querySelectorAll('[data-pub]').forEach(b=>b.onclick=()=>{const w=nxOf(D.clients.find(x=>x.id===b.dataset.pub));w.published=true;w.pubAt=TODAY;save();render()});
-  app.querySelectorAll('[data-plan]').forEach(b=>b.onclick=()=>{const c=D.clients.find(x=>x.id===b.dataset.plan),last=c.weeks[c.weeks.length-1];
+  app.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>{const c=ACT.find(x=>x.id===b.dataset.open);openWeek(c.id,nxOf(c).id)});
+  app.querySelectorAll('[data-pub]').forEach(b=>b.onclick=()=>{const w=nxOf(ACT.find(x=>x.id===b.dataset.pub));w.published=true;w.pubAt=TODAY;save();render()});
+  app.querySelectorAll('[data-plan]').forEach(b=>b.onclick=()=>{const c=ACT.find(x=>x.id===b.dataset.plan),last=c.weeks[c.weeks.length-1];
     const nw={id:uid(),start:nextMon,focus:'',published:false,pubAt:null,days:last?last.days.map(d=>S(d.type,d.km,d.detail)):DAYN.map(()=>S('Rest',0,''))};c.weeks.push(nw);c.weeks.sort((a,b)=>a.start<b.start?-1:1);save();openWeek(c.id,nw.id)});
   on('puball',()=>confirmSheet('Publish '+drafts.length+' week'+(drafts.length>1?'s':'')+'?','Goes live now for: '+drafts.map(c=>c.name).join(', ')+'.','Publish all',()=>{drafts.forEach(c=>{const w=nxOf(c);w.published=true;w.pubAt=TODAY});save();render()}));
+  app.querySelectorAll('[data-restore]').forEach(b=>b.onclick=()=>{const c=D.clients.find(x=>x.id===b.dataset.restore);c.archived=false;delete c.archivedAt;save();render()});
+  app.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{const c=D.clients.find(x=>x.id===b.dataset.del);removeClient(c)});
+  const ab=document.getElementById('arcbox');if(ab)ab.ontoggle=()=>{view.showArc=ab.open};
   on('add',addClient);
   on('types',typesSheet);
   on('brand',()=>{open(`<h3>Your brand</h3><p class="muted" style="margin:0">Shown at the top of the app for you and your clients.</p><label for="bn">Coaching brand name</label><input id="bn" value="${esc(D.coach.brand)}" placeholder="e.g. Your coaching name"><div class="row"><button class="btn alt" data-x>Cancel</button><button class="btn" id="ok">Save</button></div>`);
@@ -469,7 +474,7 @@ function weekHTML(c,list,coach,first){
     return `<button class="day${date===TODAY?' today':''}" data-i="${i}" ${can?'':'tabindex="-1" style="cursor:default"'}><span class="dc"><b>${DAYN[i]}</b><small>${fmt(date)}</small></span><span class="sc">${d.type!=='Rest'&&sTitle(d)!==d.type?`<span class="tag" style="color:${col(d.type)}"><i style="background:${col(d.type)}"></i>${esc(d.type)}</span>`:''}<span class="ttl">${esc(sTitle(d))}</span>${lines(d.detail)}${log?`<span class="ok${log.missed?' miss':''}" aria-label="${log.missed?'Missed':'Done'}">${log.missed?'✕':'✓'}</span>`:''}${L}${noteHTML(noteOf(c,date))}</span></button>`}).join('')+'</div>';
   return h+(coach?coachTools(c,w,first):`<p class="note">Tap a future day to add a note for your coach, like a wedding or a holiday. Only you and your coach can see this plan.</p>`);
 }
-const coachTools=(c,w,first)=>`<div class="tools"><button class="btn" id="addw">+ Add week</button><button class="btn alt" id="creds">Login details</button>${w?`<button class="btn alt" id="focus">Edit week focus</button><button class="btn alt" id="delw">Delete this week</button>`:''}</div>
+const coachTools=(c,w,first)=>`<div class="tools"><button class="btn" id="addw">+ Add week</button><button class="btn alt" id="creds">Login details</button><button class="btn alt" id="arch">Archive</button><button class="btn alt" id="rmc" style="color:var(--red)">Remove client</button>${w?`<button class="btn alt" id="focus">Edit week focus</button><button class="btn alt" id="delw">Delete this week</button>`:''}</div>
   <label class="card toggle" for="auto"><input type="checkbox" id="auto" ${c.auto?'checked':''}><span><b>Publish automatically on Sundays</b><br><span class="muted" style="font-size:15px">Each Sunday, the following week goes live for ${esc(first)}. Turn off to publish weeks yourself.</span></span></label>
   <p class="muted" style="font-size:14px;margin-top:10px">Plan as many weeks ahead as you like. Drafts have a dashed outline and stay hidden until published. Tap any day to set the session; new weeks copy the last week.</p>`;
 function bindWeek(c,list,coach,on){
@@ -477,6 +482,8 @@ function bindWeek(c,list,coach,on){
   on('pv',()=>{view.wkId=list[idx-1].id;render()});on('nx',()=>{view.wkId=list[idx+1].id;render()});
   app.querySelectorAll('.day').forEach(b=>b.onclick=()=>{const i=+b.dataset.i,d=w.days[i];const dt=addD(w.start,i);if(coach)editSession(c,w,i);else if(dt>TODAY)noteSheet(c,dt);else if(d.type!=='Rest')logRun(c,w,i)});
   on('creds',()=>creds(c));
+  on('arch',()=>confirmSheet('Archive '+c.name+'?','They disappear from your client list and Next week, and their login is paused. Their plans and logs are kept, and you can restore them from Archived at the bottom of your client list.','Archive',()=>{c.archived=true;c.archivedAt=TODAY;view.client=null;save();render()}));
+  on('rmc',()=>removeClient(c));
   on('pub',()=>{w.published=true;w.pubAt=TODAY;save();render()});
   on('unpub',()=>confirmSheet('Unpublish this week?',c.name.split(' ')[0]+' won\'t see it until you publish it again. Logged runs are kept.','Unpublish',()=>{w.published=false;w.pubAt=null;save();render()}));
   const a=document.getElementById('auto');if(a)a.onchange=()=>{c.auto=a.checked;save();render()};
@@ -640,6 +647,7 @@ function logRun(c,w,i){
   const cl=document.getElementById('clr');if(cl)cl.onclick=()=>{d.done=null;save();close();render()};
 }
 const genPw=()=>['tempo','stride','pacer','hills','miles','sprint','taper'][Math.floor(Math.random()*7)]+Math.floor(10+Math.random()*90);
+function removeClient(c){confirmSheet('Remove '+c.name+' for good?','This deletes their plans, logs and notes, and their login stops working. This can\'t be undone. To keep their history, archive them instead.','Remove for good',()=>{D.clients=D.clients.filter(x=>x!==c);view.client=null;save();render()})}
 function creds(c,fresh){
   const txt=`Your Training login\nUsername: ${c.username}\nPassword: ${c.password}`;
   open(`<h3>${fresh?'Client added':'Login details'}</h3><p class="muted" style="margin:0">Send these to ${esc(c.name.split(' ')[0])}. They'll only see their own plan.</p>
@@ -649,7 +657,7 @@ function creds(c,fresh){
    ${fresh?'':'<div class="row"><button class="btn alt" id="rm" style="color:var(--red2)">Remove client</button></div>'}`);
   const b=document.getElementById('cp');b.onclick=async()=>{try{await navigator.clipboard.writeText(txt);b.textContent='Copied'}catch(e){b.textContent='Copy blocked: select the text instead'}};
   document.getElementById('rs').onclick=()=>{c.password=genPw();save();creds(c,fresh)};
-  const rm=document.getElementById('rm');if(rm)rm.onclick=()=>confirmSheet('Remove '+c.name+'?','Their login stops working and their program is deleted.','Remove',()=>{D.clients=D.clients.filter(x=>x!==c);view.client=null;save();render()});
+  const rm=document.getElementById('rm');if(rm)rm.onclick=()=>removeClient(c);
 }
 function addClient(){
   open(`<h3>Add a client</h3><form id="af">
