@@ -1,4 +1,4 @@
-# Work Run Club
+# Training
 
 A phone app for planning weekly runs for friends at work. The coach plans weeks ahead and publishes them; each runner signs in to see only their own plan, log runs and add notes for days they can't run.
 

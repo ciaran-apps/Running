@@ -3,20 +3,20 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Work Run Club</title>
+<title>Training</title>
 <meta name="theme-color" content="#1c0c07">
-<meta name="description" content="Weekly running plans for the work run club.">
+<meta name="description" content="Weekly running plans, published by your coach.">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="icons/favicon-64.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Run Club">
+<meta name="apple-mobile-web-app-title" content="Training">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,700;0,800;1,700;1,800&family=Barlow:wght@400;500;600;700&display=swap">
 <style>
-/* Work Run Club: same build as Run Coach, sunrise orange palette and flatter speed-line streaks.
+/* Training (was Work Run Club): same build as Run Coach, sunrise orange palette and flatter speed-line streaks.
    VOICE: a coach's schedule card — bold, sporty, confident; built to be glanced at on a run morning.
    IDEA: the printed weekly schedule graphic a coach sends: purple brush streaks, a DAY / SESSION table, heavy italic caps.
    PICTURE: the week as that schedule table; today as a dark violet "session card"; a gradient swoosh under every title.
@@ -315,7 +315,7 @@ const S=(t,k,d,done)=>({type:t,km:k,detail:d||'',done:done||null});
 function seed(){
   const w0=addD(THISMON,-7),w1=THISMON,w2=addD(THISMON,7),w3=addD(THISMON,14);
   const plan=(start,focus,days,pub)=>({id:uid(),start,focus,days,published:!!pub,pubAt:pub?addD(start,-1):null});
-  return {coach:{username:'coach',password:'coach',brand:'Work Run Club'},clients:[
+  return {coach:{username:'coach',password:'coach',brand:'Training'},clients:[
    {id:uid(),name:'Mark Quinn',fee:20,dueDay:1,start:addM(YM,-2),pay:{[addM(YM,-2)]:addM(YM,-2)+'-01',[addM(YM,-1)]:addM(YM,-1)+'-01',[YM]:YM+'-02'},username:'mark',password:'mark123',goal:'Office 10K relay · sub 45',race:'',auto:true,dob:'',photo:'',notes:{},pbs:[],weeks:[
     plan(w0,'Aerobic base',[S('Easy','6-8','',{km:7,feel:1,note:''}),S('Easy','6-8','',{km:6.5,feel:1,note:''}),S('Tempo','','2 mi easy\n20 mins @ 7:45/mi\n2 mi easy',{km:7.4,feel:2,note:'Felt strong'}),S('Rest',0,''),S('Easy','6-8','',{km:6,feel:1,note:''}),S('Intervals','','6 × 1K @ 7:20/mi\n2 mins jog recovery',{km:7,feel:3,note:'Last two were tough'}),S('Long','8-10','',{km:9.2,feel:2,note:''})],1),
     plan(w1,'',[S('Easy','6-8','',{km:7.1,feel:1,note:''}),S('Easy','6-8','',{km:6.8,feel:1,note:''}),S('Tempo','','15 mins @ 7:50/mi\n3 mins easy\n3 × 8 mins @ 7:40/mi\n90 secs jog recovery'),S('Rest',0,''),S('Easy','6-8',''),S('Tempo','','3 × 3K @ 7:50/mi\n3 mins jog between sets'),S('Easy','8-10','')],1),
@@ -337,6 +337,7 @@ function seed(){
 const KEY='workclub-demo-v1';
 let D;try{D=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 if(!D||!D.clients)D=seed();
+if(D.coach&&D.coach.brand==='Work Run Club')D.coach.brand='Training';
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){}};
 const TYPES={};const syncTypes=()=>{for(const k in TYPES)delete TYPES[k];if(!Array.isArray(D.types))D.types=Object.entries(DEFTYPES);D.types.forEach(([n,c])=>TYPES[n]=c)};syncTypes();
 const col=t=>TYPES[t]||'#9a8f88';
@@ -430,7 +431,7 @@ function coachHome(){
   on('add',addClient);
   on('types',typesSheet);
   on('brand',()=>{open(`<h3>Your brand</h3><p class="muted" style="margin:0">Shown at the top of the app for you and your clients.</p><label for="bn">Coaching brand name</label><input id="bn" value="${esc(D.coach.brand)}" placeholder="e.g. Your coaching name"><div class="row"><button class="btn alt" data-x>Cancel</button><button class="btn" id="ok">Save</button></div>`);
-    document.getElementById('ok').onclick=()=>{D.coach.brand=document.getElementById('bn').value.trim()||'Work Run Club';save();close();render()}});
+    document.getElementById('ok').onclick=()=>{D.coach.brand=document.getElementById('bn').value.trim()||'Training';save();close();render()}});
 }
 function clientView(c){
   const coach=me.role==='coach',list=vis(c,coach),first=c.name.split(' ')[0];
@@ -641,7 +642,7 @@ function logRun(c,w,i){
 }
 const genPw=()=>['tempo','stride','pacer','hills','miles','sprint','taper'][Math.floor(Math.random()*7)]+Math.floor(10+Math.random()*90);
 function creds(c,fresh){
-  const txt=`Your Work Run Club login\nUsername: ${c.username}\nPassword: ${c.password}`;
+  const txt=`Your Training login\nUsername: ${c.username}\nPassword: ${c.password}`;
   open(`<h3>${fresh?'Client added':'Login details'}</h3><p class="muted" style="margin:0">Send these to ${esc(c.name.split(' ')[0])}. They'll only see their own plan.</p>
    <label>Username</label><div class="cred">${esc(c.username)}</div><label>Password</label><div class="cred">${esc(c.password)}</div>
    <div class="row"><button class="btn" id="cp">Copy login message</button></div>
