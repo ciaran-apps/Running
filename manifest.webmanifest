@@ -1,7 +1,7 @@
 {
   "name": "Training",
   "short_name": "Training",
-  "description": "Weekly running plans, published by your coach.",
+  "description": "Your running plan from your coach.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

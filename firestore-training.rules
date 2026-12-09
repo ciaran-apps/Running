@@ -1,0 +1,40 @@
+    // ---------- Training app (phase-xrunning.ciarandevine.uk) ----------
+    // Paste this whole block INSIDE your existing
+    //   match /databases/{database}/documents { ... }
+    // just before its closing brace. Don't replace your other apps' rules.
+    function trSignedIn() { return request.auth != null; }
+    function trCfgPath() { return /databases/$(database)/documents/training_meta/config; }
+    function trIsCoach() { return trSignedIn() && exists(trCfgPath()) && get(trCfgPath()).data.coachUid == request.auth.uid; }
+    function trClientPath(id) { return /databases/$(database)/documents/training_clients/$(id); }
+    function trIsRunner(id) {
+      return trSignedIn() && exists(trClientPath(id))
+        && get(trClientPath(id)).data.uid == request.auth.uid
+        && get(trClientPath(id)).data.get('archived', false) != true;
+    }
+
+    // App settings. The first account to open the app claims the coach role; it can never change after that.
+    match /training_meta/config {
+      allow read: if trSignedIn();
+      allow create: if trSignedIn() && request.resource.data.coachUid == request.auth.uid;
+      allow update: if trIsCoach() && request.resource.data.coachUid == resource.data.coachUid;
+    }
+    // Username -> sign-in address, so runners sign in with a username. No secrets in here.
+    match /training_usernames/{name} {
+      allow get: if true;
+      allow write: if trIsCoach();
+    }
+    // Which runner a sign-in belongs to.
+    match /training_uidmap/{uid} {
+      allow get: if trSignedIn() && request.auth.uid == uid;
+      allow read, write: if trIsCoach();
+    }
+    // Plans: the coach writes them; each runner can only read their own (not while archived).
+    match /training_clients/{id} {
+      allow read: if trIsCoach() || trIsRunner(id);
+      allow write: if trIsCoach();
+    }
+    // Logged runs and notes: the runner and the coach.
+    match /training_logs/{id} {
+      allow read, write: if trIsCoach() || trIsRunner(id);
+    }
+    // ---------- end of Training app ----------
