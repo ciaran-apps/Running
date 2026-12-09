@@ -368,7 +368,6 @@ function login(){
    <label for="u">Username</label><input id="u" autocomplete="username" autocapitalize="off" required>
    <label for="p">Password</label><input id="p" type="password" autocomplete="current-password" required>
    <div class="err" id="er"></div><button class="btn wide">Sign in</button>
-   <div class="demo">Demo logins: <button type="button" data-d="coach/coach">coach / coach</button> · <button type="button" data-d="mark/mark123">mark / mark123</button> · <button type="button" data-d="aoife/aoife123">aoife / aoife123</button></div>
   </form></div>`;
   const lf=document.getElementById('lf'),u=document.getElementById('u'),p=document.getElementById('p');
   app.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{const[a,z]=b.dataset.d.split('/');u.value=a;p.value=z});

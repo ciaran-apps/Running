@@ -20,10 +20,6 @@ It then opens full screen with its own icon, like a normal app.
 3. Under **Custom domain**, enter `phase-xrunning.ciarandevine.uk` and **Save** (it may already be filled in from the `CNAME` file).
 4. Tick **Enforce HTTPS** once it becomes available (usually 15–30 minutes).
 
-## Logins (demo)
-- Coach: `coach` / `coach`
-- Runners: `mark` / `mark123`, `aoife` / `aoife123`, `ryan` / `ryan123`, `niamh` / `niamh123`
-
 ## Important: data is saved per phone for now
 Plans, logs and notes are stored in the browser on each phone. That means a plan the coach makes on their phone **won't appear on a runner's phone yet**. To share plans between phones, the app needs a free online database (Firebase). That's the next step.
 
