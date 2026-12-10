@@ -314,6 +314,9 @@ const COL={meta:'training_meta',clients:'training_clients',logs:'training_logs',
 const MAILDOMAIN='phase-xrunning.ciarandevine.uk';
 const DEMO=/[?&]demo\b/.test(location.search)||window.TRAINING_DEMO===true;
 const clean=o=>JSON.parse(JSON.stringify(o));
+// Firestore can't store lists inside lists, so run types are saved as {name,color} items.
+const typesOut=t=>(t||[]).map(([name,color])=>({name,color}));
+const typesIn=t=>(t||[]).map(x=>Array.isArray(x)?x:[x.name,x.color]).filter(x=>x[0]);
 function makeFirebase(){
   const fa=firebase.initializeApp(FB_CONFIG),auth=fa.auth(),db=fa.firestore();db.enablePersistence({synchronizeTabs:true}).catch(()=>{});let second=null;
   const ref=(c,id)=>db.collection(c).doc(id);
@@ -360,9 +363,9 @@ const app=document.getElementById('app'),scrim=document.getElementById('scrim'),
 const planDoc=c=>({name:c.name,username:c.username,goal:c.goal||'',race:c.race||'',uid:c.uid,archived:!!c.archived,archivedAt:c.archivedAt||null,
   weeks:c.weeks.map(w=>({id:w.id,start:w.start,focus:w.focus||'',days:w.days.map(d=>({type:d.type,km:d.km||0,detail:d.detail||''}))}))});
 const logDoc=c=>{const done={};c.weeks.forEach(w=>w.days.forEach((d,i)=>{if(d.done)done[addD(w.start,i)]=d.done}));return{done,notes:c.notes||{}}};
-const configDoc=()=>({coachUid:RAW.config&&RAW.config.coachUid||me.uid,brand:D.brand||'Training',types:D.types});
+const configDoc=()=>({coachUid:RAW.config&&RAW.config.coachUid||me.uid,brand:D.brand||'Training',types:typesOut(D.types)});
 function rebuild(){
-  const cfg=RAW.config||{};D.brand=cfg.brand||'Training';D.types=cfg.types&&cfg.types.length?cfg.types:Object.entries(DEFTYPES);syncTypes();
+  const cfg=RAW.config||{};D.brand=cfg.brand||'Training';D.types=cfg.types&&cfg.types.length?typesIn(cfg.types):Object.entries(DEFTYPES);syncTypes();
   D.clients=Object.entries(RAW.clients).map(([id,raw])=>{const c=clean(raw),L=RAW.logs[id]||{};c.id=id;c.weeks=(c.weeks||[]).sort((a,b)=>a.start<b.start?-1:1);
     c.weeks.forEach(w=>w.days.forEach((d,i)=>{d.done=(L.done||{})[addD(w.start,i)]||null}));c.notes=L.notes||{};return c}).sort((a,b)=>a.name.localeCompare(b.name));
   if(me&&me.role==='coach'){sent[COL.meta+'/config']=JSON.stringify(configDoc());D.clients.forEach(c=>sent[COL.clients+'/'+c.id]=JSON.stringify(planDoc(c)))}
@@ -448,7 +451,7 @@ function claim(){
    <div class="err" id="er"></div>
    <div class="row"><button class="btn alt" id="no">Sign out</button><button class="btn" id="yes">Make me the coach</button></div></div></div>`;
   document.getElementById('no').onclick=()=>B.signOut();
-  document.getElementById('yes').onclick=async()=>{try{const cfg={coachUid:me.uid,brand:'Training',types:Object.entries(DEFTYPES)};await B.batch([['set',COL.meta,'config',cfg]]);me={role:'coach',uid:me.uid,email:me.email};loading=true;render();startCoach()}catch(e){document.getElementById('er').textContent=errText(e)}};
+  document.getElementById('yes').onclick=async()=>{try{const cfg={coachUid:me.uid,brand:'Training',types:typesOut(Object.entries(DEFTYPES))};await B.batch([['set',COL.meta,'config',cfg]]);me={role:'coach',uid:me.uid,email:me.email};loading=true;render();startCoach()}catch(e){document.getElementById('er').textContent=errText(e)}};
 }
 function bindTop(){document.getElementById('out').onclick=()=>{B.signOut()};const b=document.getElementById('back');if(b)b.onclick=()=>{view.client=null;render();scrollTo(0,0)}}
 
@@ -688,7 +691,7 @@ if(DEMO&&!Object.keys(B.st.users).length){
   const st=B.st,put=(c,id,d)=>{(st.db[c]=st.db[c]||{})[id]=clean(d)};
   const mk=(name,email,pw)=>{const u='u'+uid()+uid();st.users[email]={pw,uid:u};return u};
   const coachUid=mk('Coach','coach@'+MAILDOMAIN,'coach123');
-  put(COL.meta,'config',{coachUid,brand:'Training',types:Object.entries(DEFTYPES)});
+  put(COL.meta,'config',{coachUid,brand:'Training',types:typesOut(Object.entries(DEFTYPES))});
   put(COL.users,'coach',{email:'coach@'+MAILDOMAIN,clientId:null});
   const start=addD(THISMON,-14),guide=[];
   for(let k=0;k<10;k++){const lo=4+Math.floor(k/3),cut=k===3||k===7;
