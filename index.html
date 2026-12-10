@@ -602,7 +602,7 @@ function calHTML(c,list,coach){
     if(s&&inM&&true){const x=rng(s.km);if(x){lo+=x[0];hi+=x[1]}if(s.type!=='Rest'){sess++;if(s.done&&!s.done.missed)hit++}if(s.done&&!s.done.missed)done+=+s.done.km||0}
     const nt=noteOf(c,d),can=coach?!!s:(d>TODAY||(s&&s.type!=='Rest'));
     const cls=`cell${inM?'':' out'}${d===TODAY?' today':''}${nt?' nt':''}`;
-    const inner=`<span class="n">${+d.slice(8)}</span>${s?`<span class="tb" style="background:${col(s.type)}"></span><span class="d">${s.type==='Rest'?esc(RL()):short(s.km)||(ABBR[s.type]||s.type)}</span>${s.done?(s.done.missed?'<span class="x">✕</span>':'<span class="ck">✓</span>'):''}`:''}${nt?`<span class="nb">${nt.off?'Off':'Note'}</span>`:''}`;
+    const inner=`<span class="n">${+d.slice(8)}</span>${s?`${s.type==="Rest"&&!RL()?"":`<span class="tb" style="background:${col(s.type)}"></span>`}<span class="d">${s.type==='Rest'?esc(RL()):short(s.km)||(ABBR[s.type]||s.type)}</span>${s.done?(s.done.missed?'<span class="x">✕</span>':'<span class="ck">✓</span>'):''}`:''}${nt?`<span class="nb">${nt.off?'Off':'Note'}</span>`:''}`;
     const label=s?`${fmt(d)}: ${s.type}${dist(s.km)?' '+dist(s.km):''}${s.done?(s.done.missed?', missed':', done'):''}`:fmt(d);const lab=label+(nt?`. ${nt.off?'Can\'t run':'Note'}: ${nt.text}`:'');
     cells+=can?`<button class="${cls}" data-date="${d}" aria-label="${esc(lab)}">${inner}</button>`:`<div class="${cls}" aria-label="${esc(lab)}">${inner}</div>`;
   }
@@ -610,7 +610,7 @@ function calHTML(c,list,coach){
   return `<div class="calhead"><button class="arrow" id="pm" aria-label="Previous month">‹</button><h3>${title}</h3><button class="arrow" id="nm" aria-label="Next month">›</button></div>
    <div class="calsum">${sess?`${done.toFixed(1)} of ${span(lo,hi)} mi run · ${hit}/${sess} sessions`:'Nothing planned this month'}</div>
    <div class="calbox"><div class="cal">${DAYN.map(d=>`<div class="h">${d}</div>`).join('')}${cells}</div></div>
-   <div class="legend">${Object.keys(TYPES).map(t=>`<span><i style="background:${col(t)}"></i>${esc(tName(t))}</span>`).join('')}</div>
+   <div class="legend">${Object.keys(TYPES).filter(t=>t!=='Rest'||RL()).map(t=>`<span><i style="background:${col(t)}"></i>${esc(tName(t))}</span>`).join('')}</div>
    <p class="muted" style="font-size:14px;margin-top:8px">${coach?'Tap a day to edit the session. Amber outline = a note from the client.':'Tap a past session to log it, or any future day to add a note for your coach.'}</p>
    ${(ns=>ns.length?`<div class="notes"><h3>${coach?'Notes from '+esc(c.name.split(' ')[0]):'Your notes'} this month</h3><div class="pbs">${ns.map(d=>`<${coach?'div':'button'} class="nrow" data-note="${d}"><span class="dte">${wd(d)} ${fmt(d)}</span><span>${noteOf(c,d).off?'<b style="color:var(--amb)">Can\'t run</b>'+(noteOf(c,d).text?' · ':''):''}${esc(noteOf(c,d).text)}</span></${coach?'div':'button'}>`).join('')}</div></div>`:'')(Object.keys(c.notes||{}).filter(d=>d.slice(0,7)===m).sort())}`;
 }
