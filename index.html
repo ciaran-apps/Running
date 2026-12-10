@@ -268,6 +268,26 @@ input,select,textarea{padding:9px 11px}textarea{min-height:80px}.feel button{min
 #toast{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));transform:translate(-50%,20px);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;pointer-events:none;transition:.2s;z-index:40;max-width:90vw}
 #toast.on{opacity:1;transform:translate(-50%,0)}
 .btn:disabled{opacity:.6}
+.ptwrap{overflow:auto;max-height:70vh;border:2px solid var(--line2);border-radius:14px;background:var(--card);-webkit-overflow-scrolling:touch}
+.pt{border-collapse:separate;border-spacing:0;width:100%;min-width:300px;font-size:12px;table-layout:fixed}
+.pt thead th{position:sticky;top:0;z-index:2;background:linear-gradient(100deg,#8c1c0a,#dc470f);color:#fff;font:800 italic 12.5px "Barlow Condensed",sans-serif;text-transform:uppercase;padding:6px 2px;text-align:center}
+.pt thead th:first-child{left:0;z-index:3;width:46px}.pt thead th:last-child{width:38px}
+.pt tbody th{position:sticky;left:0;z-index:1;background:var(--tint);text-align:left;padding:5px 4px;border-top:1px solid var(--line2);border-right:2px solid var(--line2);font-weight:400}
+.pt tbody th b{display:block;font:800 italic 13px/1 "Barlow Condensed",sans-serif;text-transform:uppercase;white-space:nowrap}
+.pt tbody th small{font-size:10px;color:var(--muted);white-space:nowrap}
+.pt td{border-top:1px solid var(--line);border-left:1px solid var(--line);padding:0;height:46px;vertical-align:top}
+.pt td>button,.pt td>div{display:flex;flex-direction:column;gap:2px;width:100%;height:100%;min-height:46px;padding:5px 3px;border:0;background:none;text-align:left;font:inherit;color:inherit;position:relative}
+.pt td>button{cursor:pointer}.pt td>button:hover{background:var(--tint)}
+.pt td i{display:block;height:4px;border-radius:2px;transform:skewX(-12deg)}
+.pt td span{font:700 italic 12.5px/1.1 "Barlow Condensed",sans-serif;white-space:nowrap;overflow:hidden}
+.pt td em{position:absolute;right:3px;bottom:2px;font-style:normal;font-weight:800;font-size:11px}
+.pt td em.ck{color:var(--green)}.pt td em.x{color:var(--red)}
+.pt td.td-rest{background:light-dark(#fbf8f5,#1a110d)}
+.pt td.td-note>*{box-shadow:inset 0 0 0 2px var(--amb)}
+.pt td.td-today>*{box-shadow:inset 0 0 0 2.5px #ee5514}
+.pt tr.tr-cur th{background:var(--grad);color:#fff}.pt tr.tr-cur th small{color:#ffe6cc}
+.pt td.tot{font:800 italic 12px "Barlow Condensed",sans-serif;text-align:center;vertical-align:middle;background:var(--tint);border-left:2px solid var(--line2);white-space:nowrap}
+@media(max-width:400px){.pt thead th:first-child{width:40px}.pt thead th:last-child{width:34px}.pt td span{font-size:11px}.pt td.tot{font-size:11px;white-space:normal;line-height:1.1;padding:0 1px}.pt thead th{font-size:11.5px}.pt td>button,.pt td>div{padding:5px 2px}.pt tbody th small{font-size:9.5px}}
 </style>
 </head>
 <body>
@@ -492,13 +512,13 @@ function clientView(c){
   const st=[];if(today){const s=weekStats(today.w);st.push([s.done.toFixed(1),`of ${s.plan} mi`],[s.hit+'/'+s.sess,'runs done'])}
   if(c.race&&diff(TODAY,c.race)>=0)st.push([diff(TODAY,c.race),'days to race']);
   if(st.length)html+=`<div class="stats" style="grid-template-columns:repeat(${st.length},minmax(0,1fr))">${st.map(x=>`<div class="card stat"><b class="gt">${x[0]}</b><span>${x[1]}</span></div>`).join('')}</div>`;
-  html+=`<div class="tabs" role="tablist" style="grid-template-columns:repeat(2,minmax(0,1fr))">${[['week','Week'],['cal','Calendar']].map(([k,l])=>`<button role="tab" data-tab="${k}" class="${view.tab===k?'on':''}" aria-selected="${view.tab===k}">${l}</button>`).join('')}</div>`;
-  html+=view.tab==='cal'?calHTML(c,list,coach):weekHTML(c,list,coach);
+  html+=`<div class="tabs" role="tablist" style="grid-template-columns:repeat(3,minmax(0,1fr))">${[['week','Week'],['plan','Plan'],['cal','Calendar']].map(([k,l])=>`<button role="tab" data-tab="${k}" class="${view.tab===k?'on':''}" aria-selected="${view.tab===k}">${l}</button>`).join('')}</div>`;
+  html+=view.tab==='cal'?calHTML(c,list,coach):view.tab==='plan'?planHTML(c,list,coach):weekHTML(c,list,coach);
   app.innerHTML=html+'</div>';bindTop();
   const on=(id,f)=>{const e=document.getElementById(id);if(e)e.onclick=f};
   app.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{view.tab=b.dataset.tab;render()});
   on('logToday',()=>logRun(c,today.w,today.i));
-  if(view.tab==='week')bindWeek(c,list,coach,on);else bindCal(c,list,coach,on);
+  if(view.tab==='week')bindWeek(c,list,coach,on);else if(view.tab==='plan')bindPlan(c,list,coach,on);else bindCal(c,list,coach,on);
 }
 function weekHTML(c,list,coach){
   let h='<div style="height:12px"></div>';const w=curWeek(list);
@@ -531,6 +551,27 @@ function bindWeek(c,list,coach,on){
   on('delw',()=>confirmSheet('Delete week '+(idx+1)+'?','This removes the week of '+fmt(w.start)+' from the plan.','Delete week',()=>{c.weeks=c.weeks.filter(x=>x!==w);view.wkId=null;save();render()}));
   on('focus',()=>{open(`<h3>Week focus</h3><label for="f">Shown above the week</label><input id="f" value="${esc(w.focus)}" placeholder="e.g. Cutback week"><div class="row"><button class="btn alt" data-x>Cancel</button><button class="btn" id="ok">Save</button></div>`);
     document.getElementById('ok').onclick=()=>{w.focus=document.getElementById('f').value.trim();save();close();render()}});
+}
+// Plan tab: the whole plan as a grid, a row per week and a column per day.
+function planHTML(c,list,coach){
+  if(!list.length)return `<div style="height:12px"></div><div class="card muted">${coach?`No plan yet. Add weeks on the <b>Week</b> tab, or copy a plan from another runner.`:'Your coach is still putting your plan together.'}</div>`;
+  const rows=list.map((w,k)=>{const cur=diff(w.start,TODAY)>=0&&diff(w.start,TODAY)<7;let lo=0,hi=0;
+    const cells=w.days.map((d,i)=>{const date=addD(w.start,i),x=rng(d.km);if(x){lo+=x[0];hi+=x[1]}
+      const rest=d.type==='Rest',txt=rest?esc(RL()):esc(short(d.km)||(ABBR[d.type]||d.type)),log=d.done,nt=noteOf(c,date);
+      const can=coach||date>TODAY||!rest;
+      const lab=`${DAYN[i]} ${fmt(date)}: ${rest?(RL()||'no run'):tName(d.type)}${dist(d.km)?' '+dist(d.km):''}${log?(log.missed?', missed':', done'):''}${nt?'. Note: '+(nt.off?"can't run ":'')+(nt.text||''):''}`;
+      const inner=`${rest&&!RL()?'':`<i style="background:${col(d.type)}"></i>`}<span>${txt}</span>${log?(log.missed?'<em class="x">✕</em>':'<em class="ck">✓</em>'):''}`;
+      return `<td class="${date===TODAY?'td-today ':''}${nt?'td-note ':''}${rest?'td-rest':''}">${can?`<button data-pw="${w.id}" data-pi="${i}" aria-label="${esc(lab)}">${inner}</button>`:`<div aria-label="${esc(lab)}">${inner}</div>`}</td>`}).join('');
+    return `<tr class="${cur?'tr-cur':''}"><th scope="row"><b>Wk ${k+1}</b><small>${fmt(w.start)}</small></th>${cells}<td class="tot">${lo||hi?span(lo,hi):''}</td></tr>`}).join('');
+  let LO=0,HI=0;list.forEach(w=>w.days.forEach(d=>{const x=rng(d.km);if(x){LO+=x[0];HI+=x[1]}}));
+  return `<div class="calhead"><h3>${list.length}-week plan</h3></div><div class="calsum">${fmt(list[0].start)} – ${fmt(addD(list[list.length-1].start,6))} · ${span(LO,HI)} miles in total</div>
+   <div class="ptwrap"><table class="pt"><thead><tr><th scope="col">Week</th>${DAYN.map(d=>`<th scope="col">${d}</th>`).join('')}<th scope="col">Miles</th></tr></thead><tbody>${rows}</tbody></table></div>
+   <p class="muted" style="font-size:13px;margin-top:8px">${coach?'Tap any day to edit it.':'Tap a past run to log it, or a future day to add a note for your coach.'}</p>`;
+}
+function bindPlan(c,list,coach,on){
+  app.querySelectorAll('[data-pw]').forEach(b=>b.onclick=()=>{const w=list.find(x=>x.id===b.dataset.pw),i=+b.dataset.pi,date=addD(w.start,i);
+    if(coach)editSession(c,w,i);else if(date>TODAY)noteSheet(c,date);else logRun(c,w,i)});
+  const cur=app.querySelector('.tr-cur');if(cur){const wrap=app.querySelector('.ptwrap');const top=cur.offsetTop-60;if(top>0&&wrap.scrollHeight>wrap.clientHeight)wrap.scrollTop=top}
 }
 function copyPlan(c){
   const src=D.clients.filter(x=>x!==c&&x.weeks.length);
