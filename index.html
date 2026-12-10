@@ -469,7 +469,7 @@ function coachHome(){
    (ACT.map(c=>{const f=findDay(c.weeks,TODAY),s=f?weekStats(f.w):{pct:0},[st,clr]=planState(c),nn=Object.keys(c.notes||{}).filter(d=>d>=TODAY).length;
      return `<button class="card client" data-c="${c.id}">${avatar(c,'av')}<span style="flex:1"><span class="nm">${esc(c.name)}</span><br><span class="muted" style="font-size:14px">${esc(c.goal)}</span><br><span class="flag" style="color:${clr}">${st}</span>${nn?`<br><span class="flag" style="color:var(--amb)">${nn} upcoming note${nn>1?'s':''} from ${esc(first(c))}</span>`:''}<span class="bar"><i style="width:${s.pct}%"></i></span></span><span class="pct gt">${s.pct}%</span></button>`}).join('')||'<div class="card muted">No runners yet. Tap <b>+ Add runner</b> to create their login, then build their plan.</div>')+'</div>';
   if(ARC.length)body+=`<details class="card" style="margin-top:14px" ${view.showArc?'open':''} id="arcbox"><summary style="cursor:pointer;font-weight:600">Archived (${ARC.length})</summary>${ARC.map(c=>`<div class="payrow" style="padding-inline:0">${avatar(c,'av')}<span style="flex:1"><span style="font:800 italic 18px 'Barlow Condensed',sans-serif;text-transform:uppercase">${esc(c.name)}</span><br><span class="muted" style="font-size:12.5px">Archived ${c.archivedAt?fmt(c.archivedAt):''} · login paused</span></span><button class="btn alt" data-restore="${c.id}" style="min-height:34px;font-size:14px;padding:0 12px">Restore</button><button class="btn alt" data-del="${c.id}" style="min-height:34px;font-size:14px;padding:0 12px;color:var(--red)">Remove</button></div>`).join('')}</details>`;
-  app.innerHTML=topbar({kick:'Coach dashboard',title:'Runners',sub:ACT.length+' runner'+(ACT.length===1?'':'s')+' · bar shows sessions done this week'})+`<div class="wrap">${body}${DEMO?'<p class="note">Preview: data is saved in this browser only.</p>':''}</div>`;
+  app.innerHTML=topbar({kick:'Coach dashboard',title:'Runners',sub:ACT.length+' runner'+(ACT.length===1?'':'s')+' · bar shows runs done this week'})+`<div class="wrap">${body}${DEMO?'<p class="note">Preview: data is saved in this browser only.</p>':''}</div>`;
   bindTop();
   const on=(id,f)=>{const e=document.getElementById(id);if(e)e.onclick=f};
   app.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{view.client=b.dataset.c;view.wkId=null;view.tab='week';view.month=null;render();scrollTo(0,0)});
@@ -486,10 +486,10 @@ function clientView(c){
   const today=findDay(list,TODAY);
   if(!coach){
     const t=today&&today.w.days[today.i];
-    if(t){const done=t.done&&!t.done.missed;html+=`<div class="hero streak${done?' done':''}"><div class="hx"><div class="k">Today · ${DAYN[today.i]} ${fmt(TODAY)}${done?' · done':''}</div><h2>${esc(sTitle(t)||'No session today')}</h2><div class="hl">${lines(t.type==='Rest'&&!t.detail&&RL()?'Recover well. Sleep, eat, stretch.':t.detail)}</div></div>${t.type!=='Rest'?`<button class="btn" id="logToday">${done?'Edit log':'Log run'}</button>`:''}</div>`}
-    else html+=`<div class="hero streak"><div class="hx"><div class="k">Today</div><h2>${list.length&&TODAY<list[0].start?'Starts '+fmt(list[0].start):'No session today'}</h2><div class="hl"><span class="ln">${list.length?'Your plan is below.':'Your coach is still writing your plan.'}</span></div></div></div>`;
+    if(t){const done=t.done&&!t.done.missed;html+=`<div class="hero streak${done?' done':''}"><div class="hx"><div class="k">Today · ${DAYN[today.i]} ${fmt(TODAY)}${done?' · done':''}</div><h2>${esc(sTitle(t)||'No run today')}</h2><div class="hl">${lines(t.type==='Rest'&&!t.detail&&RL()?'Recover well. Sleep, eat, stretch.':t.detail)}</div></div>${t.type!=='Rest'?`<button class="btn" id="logToday">${done?'Edit log':'Log run'}</button>`:''}</div>`}
+    else html+=`<div class="hero streak"><div class="hx"><div class="k">Today</div><h2>${list.length&&TODAY<list[0].start?'Starts '+fmt(list[0].start):'No run today'}</h2><div class="hl"><span class="ln">${list.length?'Your plan is below.':'Your coach is still writing your plan.'}</span></div></div></div>`;
   }
-  const st=[];if(today){const s=weekStats(today.w);st.push([s.done.toFixed(1),`of ${s.plan} mi`],[s.hit+'/'+s.sess,'sessions'])}
+  const st=[];if(today){const s=weekStats(today.w);st.push([s.done.toFixed(1),`of ${s.plan} mi`],[s.hit+'/'+s.sess,'runs done'])}
   if(c.race&&diff(TODAY,c.race)>=0)st.push([diff(TODAY,c.race),'days to race']);
   if(st.length)html+=`<div class="stats" style="grid-template-columns:repeat(${st.length},minmax(0,1fr))">${st.map(x=>`<div class="card stat"><b class="gt">${x[0]}</b><span>${x[1]}</span></div>`).join('')}</div>`;
   html+=`<div class="tabs" role="tablist" style="grid-template-columns:repeat(2,minmax(0,1fr))">${[['week','Week'],['cal','Calendar']].map(([k,l])=>`<button role="tab" data-tab="${k}" class="${view.tab===k?'on':''}" aria-selected="${view.tab===k}">${l}</button>`).join('')}</div>`;
@@ -505,7 +505,7 @@ function weekHTML(c,list,coach){
   if(!w)return h+`<div class="card muted">${coach?`No plan yet. Tap <b>+ Add week</b> to start ${esc(first(c))}'s plan, or <b>Copy a plan</b> from another runner.`:'Your coach is still putting your plan together. It will appear here as soon as it\'s ready.'}</div>`+(coach?coachTools(c,null):'');
   const idx=list.indexOf(w);
   h+=`<div class="wk"><button class="arrow" id="pv" aria-label="Previous week" ${idx?'':'disabled'}>‹</button><h3>Week ${idx+1} of ${list.length}<small>Week of ${fmt(w.start)}</small></h3><button class="arrow" id="nx" aria-label="Next week" ${idx<list.length-1?'':'disabled'}>›</button></div><div class="focus">${esc(w.focus||'')}</div>`;
-  h+=`<div class="sched"><div class="shd"><span>Day</span><span>Session</span></div>`+w.days.map((d,i)=>{const date=addD(w.start,i),log=d.done;
+  h+=`<div class="sched"><div class="shd"><span>Day</span><span>Run</span></div>`+w.days.map((d,i)=>{const date=addD(w.start,i),log=d.done;
     const L=log?(log.missed?`<div class="log miss"><b>Missed</b>${log.note?' · '+esc(log.note):''}</div>`:`<div class="log"><b>${log.km?log.km+' mi':'Done'}</b> · felt ${FEELS[log.feel].toLowerCase()}${log.note?' · “'+esc(log.note)+'”':''}</div>`):'';
     const can=coach||date>TODAY||(d.type!=='Rest'&&date<=TODAY);
     return `<button class="day${date===TODAY?' today':''}" data-i="${i}" ${can?'':'tabindex="-1" style="cursor:default"'}><span class="dc"><b>${DAYN[i]}</b><small>${fmt(date)}</small></span><span class="sc">${d.type!=='Rest'&&sTitle(d)!==d.type?`<span class="tag" style="color:${col(d.type)}"><i style="background:${col(d.type)}"></i>${esc(d.type)}</span>`:''}<span class="ttl">${esc(sTitle(d))}</span>${lines(d.detail)}${log?`<span class="ok${log.missed?' miss':''}" aria-label="${log.missed?'Missed':'Done'}">${log.missed?'✕':'✓'}</span>`:''}${L}${noteHTML(noteOf(c,date))}</span></button>`}).join('')+'</div>';
@@ -513,7 +513,7 @@ function weekHTML(c,list,coach){
 }
 const coachTools=(c,w)=>`<div class="tools"><button class="btn" id="addw">+ Add week</button><button class="btn alt" id="copy">Copy a plan</button>${w?`<button class="btn alt" id="focus">Edit week focus</button><button class="btn alt" id="delw">Delete this week</button>`:''}</div>
   <div class="tools"><button class="btn alt" id="edc">Edit details</button><button class="btn alt" id="creds">Login</button><button class="btn alt" id="arch">Archive</button><button class="btn alt" id="rmc" style="color:var(--red)">Remove runner</button></div>
-  <p class="muted" style="font-size:13.5px;margin-top:10px">${esc(first(c))} sees every week as soon as you save it. Tap any day to set the session. New weeks copy the week before.</p>`;
+  <p class="muted" style="font-size:13.5px;margin-top:10px">${esc(first(c))} sees every week as soon as you save it. Tap any day to set the run. New weeks copy the week before.</p>`;
 function bindWeek(c,list,coach,on){
   const w=list.find(x=>x.id===view.wkId),idx=list.indexOf(w);
   on('pv',()=>{view.wkId=list[idx-1].id;render()});on('nx',()=>{view.wkId=list[idx+1].id;render()});
@@ -608,10 +608,10 @@ function calHTML(c,list,coach){
   }
   const title=new Date(y,mo-1,1).toLocaleDateString('en-GB',{month:'long',year:'numeric'});
   return `<div class="calhead"><button class="arrow" id="pm" aria-label="Previous month">‹</button><h3>${title}</h3><button class="arrow" id="nm" aria-label="Next month">›</button></div>
-   <div class="calsum">${sess?`${done.toFixed(1)} of ${span(lo,hi)} mi run · ${hit}/${sess} sessions`:'Nothing planned this month'}</div>
+   <div class="calsum">${sess?`${done.toFixed(1)} of ${span(lo,hi)} mi run · ${hit}/${sess} runs`:'Nothing planned this month'}</div>
    <div class="calbox"><div class="cal">${DAYN.map(d=>`<div class="h">${d}</div>`).join('')}${cells}</div></div>
    <div class="legend">${Object.keys(TYPES).filter(t=>t!=='Rest'||RL()).map(t=>`<span><i style="background:${col(t)}"></i>${esc(tName(t))}</span>`).join('')}</div>
-   <p class="muted" style="font-size:14px;margin-top:8px">${coach?'Tap a day to edit the session. Amber outline = a note from the client.':'Tap a past session to log it, or any future day to add a note for your coach.'}</p>
+   <p class="muted" style="font-size:14px;margin-top:8px">${coach?'Tap a day to edit the run. Amber outline = a note from the client.':'Tap a past run to log it, or any future day to add a note for your coach.'}</p>
    ${(ns=>ns.length?`<div class="notes"><h3>${coach?'Notes from '+esc(c.name.split(' ')[0]):'Your notes'} this month</h3><div class="pbs">${ns.map(d=>`<${coach?'div':'button'} class="nrow" data-note="${d}"><span class="dte">${wd(d)} ${fmt(d)}</span><span>${noteOf(c,d).off?'<b style="color:var(--amb)">Can\'t run</b>'+(noteOf(c,d).text?' · ':''):''}${esc(noteOf(c,d).text)}</span></${coach?'div':'button'}>`).join('')}</div></div>`:'')(Object.keys(c.notes||{}).filter(d=>d.slice(0,7)===m).sort())}`;
 }
 function bindCal(c,list,coach,on){
@@ -624,8 +624,8 @@ function bindCal(c,list,coach,on){
 function typeUse(){const u={};D.clients.forEach(c=>c.weeks.forEach(w=>w.days.forEach(d=>u[d.type]=(u[d.type]||0)+1)));return u}
 function typesSheet(){
   const use=typeUse();
-  const row=(n,c,old)=>`<div class="trow" data-old="${esc(old||'')}"><input type="color" value="${esc(c)}" aria-label="Colour"><input class="tn" value="${esc(n==='Rest'&&old?RL():n)}" placeholder="${n==='Rest'&&old?'Blank: rest days show nothing':'e.g. Hills'}" ${n==='Rest'&&old?'data-rest="1"':''} aria-label="${n==='Rest'&&old?'Shown on rest days':'Type name'}">${n==='Rest'&&old?'<span></span>':`<button type="button" class="tx" aria-label="Remove ${esc(n||'type')}">✕</button>`}${old&&use[old]?`<span class="used">Used in ${use[old]} session${use[old]>1?'s':''}</span>`:''}</div>`;
-  open(`<h3>Run types</h3><p class="muted" style="margin:0 0 12px;font-size:14px">The list you pick from when setting a session. Renaming a type updates every plan that uses it. Removing one leaves sessions already planned with it unchanged. The last row is for days off: write what they show, or leave it blank so they show nothing.</p>
+  const row=(n,c,old)=>`<div class="trow" data-old="${esc(old||'')}"><input type="color" value="${esc(c)}" aria-label="Colour"><input class="tn" value="${esc(n==='Rest'&&old?RL():n)}" placeholder="${n==='Rest'&&old?'Blank: rest days show nothing':'e.g. Hills'}" ${n==='Rest'&&old?'data-rest="1"':''} aria-label="${n==='Rest'&&old?'Shown on rest days':'Type name'}">${n==='Rest'&&old?'<span></span>':`<button type="button" class="tx" aria-label="Remove ${esc(n||'type')}">✕</button>`}${old&&use[old]?`<span class="used">Used in ${use[old]} day${use[old]>1?'s':''}</span>`:''}</div>`;
+  open(`<h3>Run types</h3><p class="muted" style="margin:0 0 12px;font-size:14px">The list you pick from when setting a run. Renaming a type updates every plan that uses it. Removing one leaves days already planned with it unchanged. The last row is for days off: write what they show, or leave it blank so they show nothing.</p>
    <div id="tl">${D.types.map(([n,c])=>row(n,c,n)).join('')}</div>
    <button type="button" class="btn alt" id="addt">+ Add type</button>
    <div class="err" id="te"></div>
@@ -665,11 +665,11 @@ function confirmSheet(t,msg,label,fn){open(`<h3>${esc(t)}</h3><p class="muted">$
 function editSession(c,w,i){
   const d=w.days[i];
   open(`<h3>${DAYN[i]} ${fmt(addD(w.start,i))}</h3><p class="muted" style="margin:0">${esc(c.name)} · week ${c.weeks.indexOf(w)+1} of ${c.weeks.length}</p>${noteHTML(noteOf(c,addD(w.start,i)))}
-   <label for="t">Session type</label><select id="t">${[...Object.keys(TYPES),...(TYPES[d.type]?[]:[d.type])].map(t=>`<option value="${esc(t)}"${t===d.type?' selected':''}>${esc(tName(t))}</option>`).join('')}</select>
+   <label for="t">Type of run</label><select id="t">${[...Object.keys(TYPES),...(TYPES[d.type]?[]:[d.type])].map(t=>`<option value="${esc(t)}"${t===d.type?' selected':''}>${esc(tName(t))}</option>`).join('')}</select>
    <label for="k">Distance (miles)</label><input id="k" inputmode="decimal" autocomplete="off" value="${esc(d.km||'')}" placeholder="e.g. 6 or 6-8"><div class="err" id="ke" style="min-height:0"></div>
    <label for="dt">Instructions for the client</label><textarea id="dt" placeholder="One line each, e.g.&#10;15 mins @ 7:50/mi&#10;3 mins easy&#10;3 × 8 mins @ 7:40/mi">${esc(d.detail)}</textarea>
    ${d.done?`<p class="muted" style="font-size:14px">Client logged: ${d.done.missed?'missed':(d.done.km||0)+' mi, felt '+FEELS[d.done.feel].toLowerCase()}${d.done.note?' · “'+esc(d.done.note)+'”':''}</p>`:''}
-   <div class="row"><button class="btn alt" data-x>Cancel</button><button class="btn" id="ok">Save session</button></div>`);
+   <div class="row"><button class="btn alt" data-x>Cancel</button><button class="btn" id="ok">Save run</button></div>`);
   document.getElementById('ok').onclick=()=>{const t=document.getElementById('t').value,raw=document.getElementById('k').value.trim(),x=rng(raw);
     if(raw&&!x&&t!=='Rest'){document.getElementById('ke').textContent='Enter a number like 6 or a range like 6-8.';return}
     const kv=x?(x[0]===x[1]?String(x[0]):x[0]+'-'+x[1]):0;w.days[i]={...d,type:t,km:t==='Rest'?0:kv,detail:document.getElementById('dt').value.trim()};save();close();render()};
